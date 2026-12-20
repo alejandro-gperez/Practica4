@@ -25,10 +25,17 @@ public class Cliente implements Serializable {
 
     private static final long serialVersionUID = -2005618237L;
 
-    @SequenceGenerator(name = "Cliente", sequenceName = "SEQ_CLIENTE", allocationSize = 1)
+    @SequenceGenerator(
+        name = "Cliente", 
+        sequenceName = "SEQ_CLIENTE", 
+        allocationSize = 1
+    )
 
     @Id
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "Cliente")
+    @GeneratedValue(
+        strategy = GenerationType.SEQUENCE, 
+        generator = "Cliente"
+    )
 
     @Column(name = "id")
     private Long id;
