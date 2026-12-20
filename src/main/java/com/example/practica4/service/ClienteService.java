@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.example.practica4.component.ArchivoValidator;
+import com.example.practica4.exception.EstructuraArchivoException;
 import com.example.practica4.exception.FormatoArchivoException;
 
 import org.apache.commons.logging.Log;
@@ -64,10 +65,12 @@ public class ClienteService {
      * procesarlo.
      * 
      * @param archivo se recibe un archivo de tipo MultipartFile.
-     * @throws IOException             Cuando ocurre un error de entrada o salida
-     *                                 durante la lectura.
-     * @throws FormatoArchivoException Formato de archivo incompatible detectado
-     *                                 durante la apertura.
+     * @throws IOException                Cuando ocurre un error de entrada o salida
+     *                                    durante la lectura.
+     * @throws FormatoArchivoException    Formato de archivo incompatible detectado
+     *                                    durante la apertura.
+     * @throws EstructuraArchivoException Estructura de archivo .xlsx incompatible
+     *                                    detectado durante el procesamiento.
      */
 
     public void procesarArchivo(MultipartFile archivo) throws IOException {
@@ -80,12 +83,22 @@ public class ClienteService {
 
         try (
                 InputStream inputStream = archivo.getInputStream();
-                Workbook workbook = abrirWorkbook(inputStream);
-            ) {
+                Workbook workbook = abrirWorkbook(inputStream);) {
+
+            if (workbook.getNumberOfSheets() == 0) {
+                throw new EstructuraArchivoException("El archivo de excel no contiene hojas de trabajo.");
+            }
+
+            Sheet hoja = workbook.getSheetAt(0);
+
+            if (!archivoValidator.validarEstructura(hoja)) {
+
+                throw new EstructuraArchivoException("La estructura del archivo no es admitida.");
+
+            }
 
             DataFormatter dataFormatter = new DataFormatter();
 
-            Sheet hoja = workbook.getSheetAt(0);
             for (Row fila : hoja) {
 
                 if (fila.getRowNum() == 0) {

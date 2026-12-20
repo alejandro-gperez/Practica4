@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.example.practica4.exception.EstructuraArchivoException;
 import com.example.practica4.exception.FormatoArchivoException;
 import com.example.practica4.service.ClienteService;
 
@@ -54,6 +55,11 @@ public class ClienteController {
 
             LOG.warn("El archivo proporcionado no es .xlsx " + e.getMessage());
             return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE).build();
+
+        } catch (EstructuraArchivoException e) {
+
+            LOG.warn("El archivo proporcionado no cumple con la estructura admitida. " + e.getMessage());
+            return ResponseEntity.badRequest().build();
 
         } catch (Exception e) {
 
