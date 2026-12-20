@@ -2,6 +2,7 @@ package com.example.practica4.service;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.zip.ZipException;
 
 import org.apache.poi.ooxml.POIXMLException;
@@ -15,11 +16,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.example.practica4.component.ArchivoValidator;
+import com.example.practica4.dto.CargaResponseDTO;
+import com.example.practica4.dto.ClienteDTO;
 import com.example.practica4.exception.EstructuraArchivoException;
 import com.example.practica4.exception.FormatoArchivoException;
-
-import org.apache.commons.logging.Log;
-import org.apache.commons.logging.LogFactory;
 
 /**
  * Servicio encargado de recibir un archivo y
@@ -31,8 +31,6 @@ import org.apache.commons.logging.LogFactory;
 
 @Service
 public class ClienteService {
-
-    private static final Log LOG = LogFactory.getLog(ClienteService.class);
 
     private final ArchivoValidator archivoValidator;
 
@@ -65,6 +63,8 @@ public class ClienteService {
      * procesarlo.
      * 
      * @param archivo se recibe un archivo de tipo MultipartFile.
+     * @return CargaResponseDTO  con la información de los registros y errores.
+     * 
      * @throws IOException                Cuando ocurre un error de entrada o salida
      *                                    durante la lectura.
      * @throws FormatoArchivoException    Formato de archivo incompatible detectado
@@ -73,7 +73,7 @@ public class ClienteService {
      *                                    detectado durante el procesamiento.
      */
 
-    public void procesarArchivo(MultipartFile archivo) throws IOException {
+    public CargaResponseDTO procesarArchivo(MultipartFile archivo) throws IOException {
 
         if (!archivoValidator.validarFormato(archivo)) {
 
@@ -97,6 +97,10 @@ public class ClienteService {
 
             }
 
+            int contadorRegistros = 0;
+
+            CargaResponseDTO cargaResponseDTO = new CargaResponseDTO();
+
             DataFormatter dataFormatter = new DataFormatter();
 
             for (Row fila : hoja) {
@@ -105,25 +109,26 @@ public class ClienteService {
                     continue;
                 }
 
-                String nit = dataFormatter.formatCellValue(fila.getCell(0));
-                String dpi = dataFormatter.formatCellValue(fila.getCell(1));
-                String primerNombre = dataFormatter.formatCellValue(fila.getCell(2));
-                String segundoNombre = dataFormatter.formatCellValue(fila.getCell(3));
-                String primerApellido = dataFormatter.formatCellValue(fila.getCell(4));
-                String segundoApellido = dataFormatter.formatCellValue(fila.getCell(5));
-                String fechaNacimiento = dataFormatter.formatCellValue(fila.getCell(6));
-                String telefonos = dataFormatter.formatCellValue(fila.getCell(7));
+                contadorRegistros += 1;
 
-                LOG.info(nit);
-                LOG.info(dpi);
-                LOG.info(primerNombre);
-                LOG.info(segundoNombre);
-                LOG.info(primerApellido);
-                LOG.info(segundoApellido);
-                LOG.info(fechaNacimiento);
-                LOG.info(telefonos);
+                ClienteDTO cliente = new ClienteDTO();
+
+                cliente.setNit(dataFormatter.formatCellValue(fila.getCell(0)));
+                cliente.setDpi(dataFormatter.formatCellValue(fila.getCell(1)));
+                cliente.setPrimerNombre(dataFormatter.formatCellValue(fila.getCell(2)));
+                cliente.setSegundoNombre(dataFormatter.formatCellValue(fila.getCell(3)));
+                cliente.setPrimerApellido(dataFormatter.formatCellValue(fila.getCell(4)));
+                cliente.setSegundoApellido(dataFormatter.formatCellValue(fila.getCell(5)));
+                cliente.setFechaNacimiento(dataFormatter.formatCellValue(fila.getCell(6)));
+                cliente.setTelefonos(dataFormatter.formatCellValue(fila.getCell(7)));
 
             }
+
+            cargaResponseDTO.setMensaje("Carga finalizada");
+            cargaResponseDTO.setTotalRegistros(contadorRegistros);
+            cargaResponseDTO.setErrores(new ArrayList<>());
+
+            return cargaResponseDTO;
 
         }
 

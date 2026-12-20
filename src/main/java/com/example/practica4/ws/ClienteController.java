@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.example.practica4.dto.CargaResponseDTO;
 import com.example.practica4.exception.EstructuraArchivoException;
 import com.example.practica4.exception.FormatoArchivoException;
 import com.example.practica4.service.ClienteService;
@@ -44,12 +45,11 @@ public class ClienteController {
      */
 
     @PostMapping(value = "/carga", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<Void> cargarArchivo(@RequestParam("archivo") MultipartFile archivo) {
+    public ResponseEntity<CargaResponseDTO> cargarArchivo(@RequestParam("archivo") MultipartFile archivo) {
         
         try {
 
-            clienteService.procesarArchivo(archivo);
-            return ResponseEntity.ok().build();
+            return ResponseEntity.ok(clienteService.procesarArchivo(archivo));
 
         } catch (FormatoArchivoException e) {
 
