@@ -5,8 +5,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.example.practica4.exception.FormatoArchivoException;
 import com.example.practica4.service.ClienteService;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -36,7 +38,7 @@ public class ClienteController {
     /**
      * Método encargado de recibir un archivo como parámetro tipo MultipartFile y delegar el siguiente paso al Service.
      * 
-     * @param archivo se recibe un archivo de tipo MultipartFile, que será un .xlsx con información de clientes.
+     * @param archivo se recibe un archivo de tipo MultipartFile.
      * @return devuelve el DTO de respuesta con el resultado correspondiente.
      */
 
@@ -47,6 +49,11 @@ public class ClienteController {
 
             clienteService.procesarArchivo(archivo);
             return ResponseEntity.ok().build();
+
+        } catch (FormatoArchivoException e) {
+
+            LOG.warn("El archivo proporcionado no es .xlsx " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE).build();
 
         } catch (Exception e) {
 
