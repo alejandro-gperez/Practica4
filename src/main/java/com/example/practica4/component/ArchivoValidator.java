@@ -11,7 +11,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 /**
  * Clase dedicada a verificar que un archivo proporcionado cumpla con
- * determinadas validaciones
+ * determinadas validaciones.
  * 
  * @author Alejandro Pérez
  * @version 1.0

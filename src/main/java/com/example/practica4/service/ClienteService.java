@@ -3,6 +3,7 @@ package com.example.practica4.service;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.zip.ZipException;
 
 import org.apache.poi.ooxml.POIXMLException;
@@ -16,8 +17,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.example.practica4.component.ArchivoValidator;
+import com.example.practica4.component.ClienteValidator;
 import com.example.practica4.dto.CargaResponseDTO;
 import com.example.practica4.dto.ClienteDTO;
+import com.example.practica4.dto.ErrorRegistroDTO;
 import com.example.practica4.exception.EstructuraArchivoException;
 import com.example.practica4.exception.FormatoArchivoException;
 
@@ -33,9 +36,11 @@ import com.example.practica4.exception.FormatoArchivoException;
 public class ClienteService {
 
     private final ArchivoValidator archivoValidator;
+    private final ClienteValidator clienteValidator;
 
-    public ClienteService(ArchivoValidator archivoValidator) {
+    public ClienteService(ArchivoValidator archivoValidator, ClienteValidator clienteValidator) {
         this.archivoValidator = archivoValidator;
+        this.clienteValidator = clienteValidator;
     }
 
     /**
@@ -99,6 +104,10 @@ public class ClienteService {
 
             int contadorRegistros = 0;
 
+            int registrosRechazados = 0;
+
+            List<ErrorRegistroDTO> errores = new ArrayList<>();
+
             CargaResponseDTO cargaResponseDTO = new CargaResponseDTO();
 
             DataFormatter dataFormatter = new DataFormatter();
@@ -122,11 +131,26 @@ public class ClienteService {
                 cliente.setFechaNacimiento(dataFormatter.formatCellValue(fila.getCell(6)));
                 cliente.setTelefonos(dataFormatter.formatCellValue(fila.getCell(7)));
 
+                List<String> erroresCliente = clienteValidator.validarCamposObligatorios(cliente);
+
+                if (!erroresCliente.isEmpty()) {
+                    registrosRechazados += 1;
+
+                    for (String mensaje : erroresCliente) {
+        
+                        ErrorRegistroDTO errorRegistroDTO = new ErrorRegistroDTO(fila.getRowNum() + 1, mensaje);
+                        errores.add(errorRegistroDTO);
+
+                    }
+                    continue;
+                }
+
             }
 
             cargaResponseDTO.setMensaje("Carga finalizada");
             cargaResponseDTO.setTotalRegistros(contadorRegistros);
-            cargaResponseDTO.setErrores(new ArrayList<>());
+            cargaResponseDTO.setRegistrosRechazados(registrosRechazados);
+            cargaResponseDTO.setErrores(errores);
 
             return cargaResponseDTO;
 
