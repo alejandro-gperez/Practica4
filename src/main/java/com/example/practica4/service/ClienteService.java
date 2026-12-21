@@ -137,6 +137,10 @@ public class ClienteService {
                     erroresCliente.add("El NIT no es válido en Guatemala.");
                 }
 
+                if (!cliente.getDpi().isBlank() && !clienteValidator.validarDpi(cliente.getDpi())) {
+                    erroresCliente.add("El DPI no es válido en Guatemala.");
+                }
+
                 if (!erroresCliente.isEmpty()) {
                     registrosRechazados += 1;
 
@@ -146,7 +150,7 @@ public class ClienteService {
                         errores.add(errorRegistroDTO);
 
                     }
-        
+
                 }
 
             }

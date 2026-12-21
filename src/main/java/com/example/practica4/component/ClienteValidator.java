@@ -20,6 +20,13 @@ import com.example.practica4.dto.ClienteDTO;
 @Component
 public class ClienteValidator {
 
+    private static final int[] MUNICIPIOS_POR_DEPARTAMENTO = {
+            17, 8, 16, 16, 13, 14,
+            19, 8, 24, 21, 9, 30,
+            32, 21, 8, 17, 14, 5,
+            11, 11, 7, 17
+    };
+
     /**
      * Método encargado de verificar que los campos obligatorios no estén vacíos y
      * enlistar los que lo estén
@@ -33,23 +40,23 @@ public class ClienteValidator {
 
         List<String> errores = new ArrayList<>();
 
-        if (cliente.getNit().isBlank() || cliente == null) {
+        if (cliente.getNit().isBlank() || cliente.getNit() == null) {
             errores.add("El campo 'NIT' es obligatorio.");
         }
 
-        if (cliente.getDpi().isBlank() || cliente == null) {
+        if (cliente.getDpi().isBlank() || cliente.getDpi()== null) {
             errores.add("El campo 'DPI' es obligatorio.");
         }
 
-        if (cliente.getPrimerNombre().isBlank() || cliente == null) {
+        if (cliente.getPrimerNombre().isBlank() || cliente.getPrimerNombre() == null) {
             errores.add("El campo 'Primer Nombre' es obligatorio.");
         }
 
-        if (cliente.getPrimerApellido().isBlank() || cliente == null) {
+        if (cliente.getPrimerApellido().isBlank() || cliente.getPrimerApellido() == null) {
             errores.add("El campo 'Primer Apellido' es obligatorio.");
         }
 
-        if (cliente.getFechaNacimiento().isBlank() || cliente == null) {
+        if (cliente.getFechaNacimiento().isBlank() || cliente.getFechaNacimiento() == null) {
             errores.add("El campo 'Fecha Nacimiento' es obligatorio.");
         }
 
@@ -72,7 +79,7 @@ public class ClienteValidator {
 
         String nitNormalizado = nit.trim().toUpperCase(Locale.ROOT);
 
-        if (!nitNormalizado.matches("[0-9]{1,11}-?[0-9K]")) {
+        if (!nitNormalizado.matches("\\d{1,11}-?[0-9K]")) {
             return false;
         }
 
@@ -97,6 +104,53 @@ public class ClienteValidator {
         char digitoCalculado = resultado == 10
                 ? 'K'
                 : Character.forDigit(resultado, 10);
+
+        return digitoVerificador == digitoCalculado;
+
+    }
+
+    /**
+     * Verifica el formato, los códigos geográficos y el
+     * dígito verificador de un CUI guatemalteco.
+     *
+     * @param dpi código único de identificación.
+     * @return true si cumple con las validaciones.
+     */
+    public boolean validarDpi(String dpi) {
+
+        if (dpi == null || dpi.isBlank()) {
+            return false;
+        }
+
+        if (!dpi.matches("\\d{13}")) {
+            return false;
+        }
+
+        int departamento = Integer.parseInt(dpi.substring(9, 11));
+        int municipio = Integer.parseInt(dpi.substring(11, 13));
+
+        if (departamento < 1 || departamento > 22) {
+            return false;
+        }
+
+        if (municipio < 1
+                || municipio > MUNICIPIOS_POR_DEPARTAMENTO[departamento - 1]) {
+            return false;
+        }
+
+        int suma = 0;
+        int factor = 2;
+
+        for (char digito : dpi.substring(0, 8).toCharArray()) {
+
+            suma += Character.getNumericValue(digito) * factor;
+            factor++;
+
+        }
+
+        int digitoCalculado = suma % 11;
+
+        int digitoVerificador = Character.getNumericValue(dpi.charAt(8));
 
         return digitoVerificador == digitoCalculado;
 
