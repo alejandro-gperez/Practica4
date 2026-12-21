@@ -1,5 +1,9 @@
 package com.example.practica4.component;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -44,7 +48,7 @@ public class ClienteValidator {
             errores.add("El campo 'NIT' es obligatorio.");
         }
 
-        if (cliente.getDpi().isBlank() || cliente.getDpi()== null) {
+        if (cliente.getDpi().isBlank() || cliente.getDpi() == null) {
             errores.add("El campo 'DPI' es obligatorio.");
         }
 
@@ -153,6 +157,34 @@ public class ClienteValidator {
         int digitoVerificador = Character.getNumericValue(dpi.charAt(8));
 
         return digitoVerificador == digitoCalculado;
+
+    }
+
+    /**
+     * Verifica el formato y la existencia de determinada fecha.
+     *
+     * @param fechaNacimiento fecha de nacimiento del usuario.
+     * @return true si es una fecha existente y bien formateada.
+     */
+
+    public boolean validarFechaNacimiento(String fechaNacimiento) {
+
+        if (fechaNacimiento == null || fechaNacimiento.isBlank()) {
+            return false;
+        }
+
+        try {
+
+            DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/uuuu")
+                    .withResolverStyle(ResolverStyle.STRICT);
+
+            LocalDate.parse(fechaNacimiento, dateTimeFormatter);
+
+            return true;
+
+        } catch (DateTimeParseException e) {
+            return false;
+        }
 
     }
 

@@ -141,6 +141,10 @@ public class ClienteService {
                     erroresCliente.add("El DPI no es válido en Guatemala.");
                 }
 
+                if (!cliente.getFechaNacimiento().isBlank() && !clienteValidator.validarFechaNacimiento(cliente.getFechaNacimiento())) {
+                    erroresCliente.add("La fecha de nacimiento no es válida.");
+                }
+
                 if (!erroresCliente.isEmpty()) {
                     registrosRechazados += 1;
 
