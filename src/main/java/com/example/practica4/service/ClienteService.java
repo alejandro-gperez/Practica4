@@ -3,7 +3,10 @@ package com.example.practica4.service;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import java.util.zip.ZipException;
 
 import org.apache.poi.ooxml.POIXMLException;
@@ -106,6 +109,10 @@ public class ClienteService {
 
             int registrosRechazados = 0;
 
+            Set<String> nitsRegistrados = new HashSet<>();
+
+            Set<String> dpisRegistrados = new HashSet<>();
+
             List<ErrorRegistroDTO> errores = new ArrayList<>();
 
             CargaResponseDTO cargaResponseDTO = new CargaResponseDTO();
@@ -122,8 +129,12 @@ public class ClienteService {
 
                 ClienteDTO cliente = new ClienteDTO();
 
-                cliente.setNit(dataFormatter.formatCellValue(fila.getCell(0)));
-                cliente.setDpi(dataFormatter.formatCellValue(fila.getCell(1)));
+                String nitCliente = dataFormatter.formatCellValue(fila.getCell(0));
+                cliente.setNit(nitCliente);
+
+                String dpiCliente = dataFormatter.formatCellValue(fila.getCell(1));
+                cliente.setDpi(dpiCliente);
+
                 cliente.setPrimerNombre(dataFormatter.formatCellValue(fila.getCell(2)));
                 cliente.setSegundoNombre(dataFormatter.formatCellValue(fila.getCell(3)));
                 cliente.setPrimerApellido(dataFormatter.formatCellValue(fila.getCell(4)));
@@ -133,15 +144,24 @@ public class ClienteService {
 
                 List<String> erroresCliente = clienteValidator.validarCamposObligatorios(cliente);
 
-                if (!cliente.getNit().isBlank() && !clienteValidator.validarNit(cliente.getNit())) {
-                    erroresCliente.add("El NIT no es válido en Guatemala.");
-                }
+                if (!nitCliente.isBlank()) {
+                    if (!clienteValidator.validarNit(nitCliente)) {
+                        erroresCliente.add("El NIT no es válido en Guatemala.");
+                    } else if (!nitsRegistrados.add(nitCliente.trim().toUpperCase(Locale.ROOT).replace("-", ""))) {
+                        erroresCliente.add("El NIT se encuentra duplicado en el archivo.");
+                    }
+                } 
 
-                if (!cliente.getDpi().isBlank() && !clienteValidator.validarDpi(cliente.getDpi())) {
-                    erroresCliente.add("El DPI no es válido en Guatemala.");
-                }
+                if (!dpiCliente.isBlank()) {
+                    if (!clienteValidator.validarDpi(dpiCliente)) {
+                        erroresCliente.add("El DPI no es válido en Guatemala.");
+                    } else if (!dpisRegistrados.add(dpiCliente)) {
+                        erroresCliente.add("El DPI se encuentra duplicado en el archivo.");
+                    }
+                } 
 
-                if (!cliente.getFechaNacimiento().isBlank() && !clienteValidator.validarFechaNacimiento(cliente.getFechaNacimiento())) {
+                if (!cliente.getFechaNacimiento().isBlank()
+                        && !clienteValidator.validarFechaNacimiento(cliente.getFechaNacimiento())) {
                     erroresCliente.add("La fecha de nacimiento no es válida.");
                 }
 
