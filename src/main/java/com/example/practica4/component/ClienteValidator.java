@@ -189,27 +189,19 @@ public class ClienteValidator {
     }
 
     /**
-     * Separa múltiples números de teléfono y verifica su formato.
+     * Verifica el formato de un número de teléfono
      *
-     * @param telefonos Cadena que contiene uno o varios teléfonos separados por '|'
-     * @return Devuelve true si todos los teléfonos tienen un formato válido o si no se proporcionaron teléfonos.
+     * @param telefono número de teléfono a validar.
+     * @return Devuelve true si el teléfono tiene un formato válido.
      */
 
-    public boolean validarTelefonos(String telefonos) {
+    public boolean validarTelefono(String telefono) {
 
-        if (telefonos == null || telefonos.isBlank()) {
-            return true;
+        if (telefono == null || telefono.isBlank()) {
+            return false;
         }
 
-        String[] telefonosSeparados = telefonos.split("\\|", -1);
+        return telefono.matches("\\d{8}");
 
-        for (String telefono : telefonosSeparados) {
-            if (!telefono.matches("\\d{8}")) {
-                return false;
-            }
-           
-        }
-
-        return true;
     }
 }

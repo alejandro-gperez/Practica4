@@ -2,6 +2,10 @@ package com.example.practica4.service;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.time.LocalDate;
+import java.time.Period;
+import java.time.format.DateTimeFormatter;
+import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -24,9 +28,12 @@ import com.example.practica4.component.ClienteValidator;
 import com.example.practica4.dto.CargaResponseDTO;
 import com.example.practica4.dto.ClienteDTO;
 import com.example.practica4.dto.ErrorRegistroDTO;
+import com.example.practica4.entity.Cliente;
+import com.example.practica4.entity.Numero;
 import com.example.practica4.exception.EstructuraArchivoException;
 import com.example.practica4.exception.FormatoArchivoException;
 import com.example.practica4.repository.ClienteRepository;
+import com.example.practica4.repository.NumeroRepository;
 
 /**
  * Servicio encargado de recibir un archivo y
@@ -42,11 +49,14 @@ public class ClienteService {
     private final ArchivoValidator archivoValidator;
     private final ClienteValidator clienteValidator;
     private final ClienteRepository clienteRepository;
+    private final NumeroRepository numeroRepository;
 
-    public ClienteService(ArchivoValidator archivoValidator, ClienteValidator clienteValidator, ClienteRepository clienteRepository) {
+    public ClienteService(ArchivoValidator archivoValidator, ClienteValidator clienteValidator,
+            ClienteRepository clienteRepository, NumeroRepository numeroRepository) {
         this.archivoValidator = archivoValidator;
         this.clienteValidator = clienteValidator;
         this.clienteRepository = clienteRepository;
+        this.numeroRepository = numeroRepository;
     }
 
     /**
@@ -112,6 +122,8 @@ public class ClienteService {
 
             int registrosRechazados = 0;
 
+            int registrosGuardados = 0;
+
             Set<String> nitsRegistrados = new HashSet<>();
 
             Set<String> dpisRegistrados = new HashSet<>();
@@ -121,6 +133,9 @@ public class ClienteService {
             CargaResponseDTO cargaResponseDTO = new CargaResponseDTO();
 
             DataFormatter dataFormatter = new DataFormatter();
+
+            DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/uuuu")
+                    .withResolverStyle(ResolverStyle.STRICT);
 
             for (Row fila : hoja) {
 
@@ -134,7 +149,7 @@ public class ClienteService {
 
                 String nitCliente = dataFormatter.formatCellValue(fila.getCell(0));
                 cliente.setNit(nitCliente);
-                String nitNormalizado =nitCliente.trim().toUpperCase(Locale.ROOT).replace("-", "");
+                String nitNormalizado = nitCliente.trim().toUpperCase(Locale.ROOT).replace("-", "");
 
                 String dpiCliente = dataFormatter.formatCellValue(fila.getCell(1));
                 cliente.setDpi(dpiCliente);
@@ -143,7 +158,10 @@ public class ClienteService {
                 cliente.setSegundoNombre(dataFormatter.formatCellValue(fila.getCell(3)));
                 cliente.setPrimerApellido(dataFormatter.formatCellValue(fila.getCell(4)));
                 cliente.setSegundoApellido(dataFormatter.formatCellValue(fila.getCell(5)));
-                cliente.setFechaNacimiento(dataFormatter.formatCellValue(fila.getCell(6)));
+
+                String fechaNacimientoCliente = dataFormatter.formatCellValue(fila.getCell(6));
+                cliente.setFechaNacimiento(fechaNacimientoCliente);
+
                 cliente.setTelefonos(dataFormatter.formatCellValue(fila.getCell(7)));
 
                 List<String> erroresCliente = clienteValidator.validarCamposObligatorios(cliente);
@@ -156,7 +174,7 @@ public class ClienteService {
                     } else if (clienteRepository.existsByNit(nitNormalizado)) {
                         erroresCliente.add("El NIT se encuentra duplicado en la base de datos.");
                     }
-                } 
+                }
 
                 if (!dpiCliente.isBlank()) {
                     if (!clienteValidator.validarDpi(dpiCliente)) {
@@ -166,15 +184,11 @@ public class ClienteService {
                     } else if (clienteRepository.existsByDpi(dpiCliente)) {
                         erroresCliente.add("El DPI se encuentra duplicado en la base de datos.");
                     }
-                } 
+                }
 
                 if (!cliente.getFechaNacimiento().isBlank()
                         && !clienteValidator.validarFechaNacimiento(cliente.getFechaNacimiento())) {
                     erroresCliente.add("La fecha de nacimiento no es válida.");
-                }
-
-                if (!clienteValidator.validarTelefonos(cliente.getTelefonos())) {
-                    erroresCliente.add("Hay números de teléfono no válidos.");
                 }
 
                 if (!erroresCliente.isEmpty()) {
@@ -187,13 +201,53 @@ public class ClienteService {
 
                     }
 
+                    continue;
+
                 }
+
+                Cliente clienteEntidad = new Cliente();
+
+                clienteEntidad.setNit(nitNormalizado);
+                clienteEntidad.setDpi(dpiCliente);
+                clienteEntidad.setPrimerNombre(cliente.getPrimerNombre());
+                clienteEntidad.setSegundoNombre(cliente.getSegundoNombre());
+                clienteEntidad.setPrimerApellido(cliente.getPrimerApellido());
+                clienteEntidad.setSegundoApellido(cliente.getSegundoApellido());
+                clienteEntidad.setFechaNacimiento(LocalDate.parse(fechaNacimientoCliente, dateTimeFormatter));
+                clienteEntidad.setEdad(Period.between(clienteEntidad.getFechaNacimiento(), LocalDate.now()).getYears());
+
+                Cliente clienteDB = clienteRepository.save(clienteEntidad);
+
+                String telefonosCliente = cliente.getTelefonos();
+                if (!telefonosCliente.isBlank()) {
+
+                    String[] telefonosSeparados = telefonosCliente.split("\\|", -1);
+
+                    for (String telefono : telefonosSeparados) {
+
+                        if (!clienteValidator.validarTelefono(telefono)) {
+                            ErrorRegistroDTO errorTelefono = new ErrorRegistroDTO(fila.getRowNum() + 1,
+                                    telefono + " No es un número válido, no fue guardado.");
+                            errores.add(errorTelefono);
+                            continue;
+                        }
+
+                        Numero numeroEntidad = new Numero();
+                        numeroEntidad.setCliente(clienteDB);
+                        numeroEntidad.setNumeroCliente(telefono);
+                        numeroRepository.save(numeroEntidad);
+                    }
+
+                }
+
+                registrosGuardados += 1;
 
             }
 
-            cargaResponseDTO.setMensaje("Carga finalizada");
+            cargaResponseDTO.setMensaje("Carga masiva finalizada");
             cargaResponseDTO.setTotalRegistros(contadorRegistros);
             cargaResponseDTO.setRegistrosRechazados(registrosRechazados);
+            cargaResponseDTO.setRegistrosGuardados(registrosGuardados);
             cargaResponseDTO.setErrores(errores);
 
             return cargaResponseDTO;
