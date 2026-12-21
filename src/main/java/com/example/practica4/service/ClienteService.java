@@ -26,6 +26,7 @@ import com.example.practica4.dto.ClienteDTO;
 import com.example.practica4.dto.ErrorRegistroDTO;
 import com.example.practica4.exception.EstructuraArchivoException;
 import com.example.practica4.exception.FormatoArchivoException;
+import com.example.practica4.repository.ClienteRepository;
 
 /**
  * Servicio encargado de recibir un archivo y
@@ -40,10 +41,12 @@ public class ClienteService {
 
     private final ArchivoValidator archivoValidator;
     private final ClienteValidator clienteValidator;
+    private final ClienteRepository clienteRepository;
 
-    public ClienteService(ArchivoValidator archivoValidator, ClienteValidator clienteValidator) {
+    public ClienteService(ArchivoValidator archivoValidator, ClienteValidator clienteValidator, ClienteRepository clienteRepository) {
         this.archivoValidator = archivoValidator;
         this.clienteValidator = clienteValidator;
+        this.clienteRepository = clienteRepository;
     }
 
     /**
@@ -131,6 +134,7 @@ public class ClienteService {
 
                 String nitCliente = dataFormatter.formatCellValue(fila.getCell(0));
                 cliente.setNit(nitCliente);
+                String nitNormalizado =nitCliente.trim().toUpperCase(Locale.ROOT).replace("-", "");
 
                 String dpiCliente = dataFormatter.formatCellValue(fila.getCell(1));
                 cliente.setDpi(dpiCliente);
@@ -147,8 +151,10 @@ public class ClienteService {
                 if (!nitCliente.isBlank()) {
                     if (!clienteValidator.validarNit(nitCliente)) {
                         erroresCliente.add("El NIT no es válido en Guatemala.");
-                    } else if (!nitsRegistrados.add(nitCliente.trim().toUpperCase(Locale.ROOT).replace("-", ""))) {
+                    } else if (!nitsRegistrados.add(nitNormalizado)) {
                         erroresCliente.add("El NIT se encuentra duplicado en el archivo.");
+                    } else if (clienteRepository.existsByNit(nitNormalizado)) {
+                        erroresCliente.add("El NIT se encuentra duplicado en la base de datos.");
                     }
                 } 
 
@@ -157,6 +163,8 @@ public class ClienteService {
                         erroresCliente.add("El DPI no es válido en Guatemala.");
                     } else if (!dpisRegistrados.add(dpiCliente)) {
                         erroresCliente.add("El DPI se encuentra duplicado en el archivo.");
+                    } else if (clienteRepository.existsByDpi(dpiCliente)) {
+                        erroresCliente.add("El DPI se encuentra duplicado en la base de datos.");
                     }
                 } 
 
