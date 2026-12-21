@@ -68,7 +68,7 @@ public class ClienteService {
      * procesarlo.
      * 
      * @param archivo se recibe un archivo de tipo MultipartFile.
-     * @return CargaResponseDTO  con la información de los registros y errores.
+     * @return CargaResponseDTO con la información de los registros y errores.
      * 
      * @throws IOException                Cuando ocurre un error de entrada o salida
      *                                    durante la lectura.
@@ -133,16 +133,20 @@ public class ClienteService {
 
                 List<String> erroresCliente = clienteValidator.validarCamposObligatorios(cliente);
 
+                if (!cliente.getNit().isBlank() && !clienteValidator.validarNit(cliente.getNit())) {
+                    erroresCliente.add("El NIT no es válido en Guatemala.");
+                }
+
                 if (!erroresCliente.isEmpty()) {
                     registrosRechazados += 1;
 
                     for (String mensaje : erroresCliente) {
-        
+
                         ErrorRegistroDTO errorRegistroDTO = new ErrorRegistroDTO(fila.getRowNum() + 1, mensaje);
                         errores.add(errorRegistroDTO);
 
                     }
-                    continue;
+        
                 }
 
             }

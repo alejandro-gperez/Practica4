@@ -2,6 +2,7 @@ package com.example.practica4.component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import org.springframework.stereotype.Component;
 
@@ -53,6 +54,52 @@ public class ClienteValidator {
         }
 
         return errores;
+    }
+
+    /**
+     * Verifica el formato y el dígito verificador de un NIT
+     * guatemalteco tradicional mediante el algoritmo módulo 11.
+     *
+     * @param nit número de identificación tributaria.
+     * @return true si el NIT es matemáticamente válido.
+     */
+
+    public boolean validarNit(String nit) {
+
+        if (nit == null || nit.isBlank()) {
+            return false;
+        }
+
+        String nitNormalizado = nit.trim().toUpperCase(Locale.ROOT);
+
+        if (!nitNormalizado.matches("[0-9]{1,11}-?[0-9K]")) {
+            return false;
+        }
+
+        nitNormalizado = nitNormalizado.replace("-", "");
+
+        int longitud = nitNormalizado.length();
+
+        char digitoVerificador = nitNormalizado.charAt(longitud - 1);
+
+        int suma = 0;
+        int factor = longitud;
+
+        for (char digito : nitNormalizado.substring(0, longitud - 1).toCharArray()) {
+
+            suma += Character.getNumericValue(digito) * factor;
+            factor--;
+
+        }
+
+        int resultado = (11 - (suma % 11)) % 11;
+
+        char digitoCalculado = resultado == 10
+                ? 'K'
+                : Character.forDigit(resultado, 10);
+
+        return digitoVerificador == digitoCalculado;
+
     }
 
 }
