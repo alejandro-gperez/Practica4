@@ -145,6 +145,10 @@ public class ClienteService {
                     erroresCliente.add("La fecha de nacimiento no es válida.");
                 }
 
+                if (!clienteValidator.validarTelefonos(cliente.getTelefonos())) {
+                    erroresCliente.add("Hay números de teléfono no válidos.");
+                }
+
                 if (!erroresCliente.isEmpty()) {
                     registrosRechazados += 1;
 
